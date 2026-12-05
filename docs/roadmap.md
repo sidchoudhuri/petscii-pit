@@ -336,15 +336,35 @@ each piece.
 - When built, being in a dark area should also switch the music to
   "Lamenting" (add the condition to the mood check, `QT=` at line 6470).
 
-## Teleportation Circles — PLANNED (idea, not designed yet)
-- Deeper in the dungeon: rooms containing only "O" characters and nothing
-  else.
-- Stepping into one teleports the player to a matching circle on the other
-  side of the dungeon level.
-- Glyph decided: PETSCII 113 (screen code 81 for our POKE-based rendering —
-  worth a visual check on real hardware once built).
+## Teleportation Circles — DESIGNING (V30: STORY and ENDLESS, then the demo)
+- Glyph: PETSCII 113 (screen code 81), white, always visible once its room
+  is revealed. Monsters never use circles.
+- From level 10, one pair per level, in two different rooms. You land
+  beside the far circle, not on it, so you don't bounce back.
+- Some pairs are one-way: the far end has no circle back.
+- On some levels from 10, a required room is cut off from the corridors:
+  the stairs room, or a room holding a rune you need to win. Circles (and
+  later one-way corridors and hidden doors) are the only way in.
+- This divides a level into parts, and every part needs a way out: no
+  matter which circle, one-way corridor or hidden door you take, you can
+  still reach the stairs. The level checks (pitlevels.py for STORY,
+  the generator for ENDLESS) prove it before a level is used.
+- STORY: a circle command in levels.txt; pairs placed by hand (a first
+  pass made for Sid to adjust). ENDLESS: placed by the generator.
+- Holes never go in a cut-off room. Backtrack (T) still reaches a visited
+  room.
+- The demo's thief must learn circles, or it can never reach a cut-off
+  stairs room.
+
+## Hidden Doors — DESIGNING (with the circles)
+- Walls that look just a bit different from the others: a gap through a
+  wall that you can walk through once you know it is there.
+- Another way into or out of a part of a level cut off from the rest.
 
 ## One-Way Corridors — PLANNED (idea, not designed yet)
+- Like circles, they can be the only way into a required room (the stairs
+  room or a rune you need to win), and every part of a level they cut off
+  must still have a way out.
 - Corridors you can walk through in one direction only, so the way back to
   a room is cut off and you have to find another route (or use Backtrack,
   teleportation circles or the stairs).
