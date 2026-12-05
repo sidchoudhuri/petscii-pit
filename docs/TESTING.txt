@@ -242,3 +242,14 @@ New in V28: the Battle Arena
     the first blow, LAMENTING below a quarter health, silence on the
     instructions, the sheet and the death screen; M off and on again
 [ ] STORY and ENDLESS sheet: shield but no weapon shows on its own line
+
+New in V30 (circles and hidden doors)
+[ ] STORY level 10+: a white circle; step on it, come out beside its pair
+[ ] A one-way circle: no circle at the far end; the stairs are still reachable
+[ ] STORY "stairs" level: the stairs room has no corridor in; the circle gets you there
+[ ] STORY "loot" level: the rune or note room is cut off; get in and back out
+[ ] A hidden door: almost a wall; with Keen Eyes it shows light grey; walk through it
+[ ] ENDLESS level 10+: a circle on every level; now and then the stairs room is cut off
+[ ] Monsters never stand on a circle or a door
+[ ] Level 100: the secret way out still works
+[ ] A long STORY game to level 100 without OUT OF MEMORY

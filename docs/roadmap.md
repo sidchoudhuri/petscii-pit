@@ -336,7 +336,7 @@ each piece.
 - When built, being in a dark area should also switch the music to
   "Lamenting" (add the condition to the mood check, `QT=` at line 6470).
 
-## Teleportation Circles — DESIGNING (V30: STORY and ENDLESS, then the demo)
+## Teleportation Circles — IMPLEMENTED in STORY and ENDLESS (V30); the demo next
 - Glyph: PETSCII 113 (screen code 81), white, always visible once its room
   is revealed. Monsters never use circles.
 - From level 10, one pair per level, in two different rooms. You land
@@ -357,12 +357,32 @@ each piece.
   room.
 - The demo's thief must learn circles, or it can never reach a cut-off
   stairs room.
+- Built in V30:
+  - STORY: levels.txt has "N circle off|shortcut|stairs|loot [oneway]
+    [door]" for levels 10-99 (a first pass to adjust); pitlevels.py
+    places them, and refuses a level where any part you can reach has no
+    way to the stairs. The record carries the pair, the landings and the
+    doors; the game marks them MA% 18 and 19 after the map is unpacked.
+  - ENDLESS: from level 10, one pair per level; about 1 level in 3 cuts the
+    stairs room off (only when a single corridor reaches it), half of those
+    with a hidden door; some pairs are one-way. Loot rooms are STORY only
+    (ENDLESS has no floor runes or notes).
+  - Monsters never step on circles or doors. You land beside the far
+    circle, or on the spot itself for a one-way pair.
+  - Not handled yet: a monster standing on the landing when you arrive.
+- Memory for it (V30): STORY's longest texts moved to the text bank (now
+  full: 2028 of 2048 bytes), notes read by machine code (SYS 1240) instead
+  of a BASIC loop, and the build joins lines nobody jumps to (crunch.py
+  --join, STORY and ENDLESS: about 800 bytes each).
 
-## Hidden Doors — DESIGNING (with the circles)
+## Hidden Doors — IMPLEMENTED (V30)
 - Walls that look just a bit different from the others: a gap through a
   wall that you can walk through once you know it is there.
 - You can see one by looking very closely; Keen Eyes makes it stand out.
-- Glyph: a first draft made for now, to be redrawn by Sid.
+- Glyph: a first draft made for now, to be redrawn by Sid: screen code 230
+  (the wall, 102, with two pixels out of place), in src/petscii-pit.pf and
+  the loader (line 125). Drawn in the wall's colour; Keen Eyes shows it
+  light grey.
 - Another way into or out of a part of a level cut off from the rest.
 
 ## One-Way Corridors — PLANNED (idea, not designed yet)

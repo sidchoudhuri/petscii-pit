@@ -131,3 +131,97 @@ end
 90 char FORGIVE ME. | I BROUGHT YOU HERE.
 95 char ONLY A THIEF CAN | STEAL A WAY OUT.
 100 char GO. CHANGE THE LINE | TAKE ME WITH YOU?
+
+# Teleportation circles (V30), one pair a level from 10. A first pass to adjust:
+# off, shortcut, stairs (the stairs room cut off) or loot (the rune or note room cut off),
+# oneway = no circle back, door = hidden doors in the cut-off room
+10 circle stairs oneway door
+11 circle shortcut
+12 circle shortcut
+13 circle loot
+14 circle shortcut
+15 circle stairs
+16 circle shortcut oneway
+17 circle shortcut
+18 circle shortcut
+19 circle shortcut
+20 circle shortcut
+21 circle shortcut
+22 circle shortcut
+23 circle shortcut
+24 circle stairs door
+25 circle stairs
+26 circle shortcut
+27 circle stairs oneway
+28 circle shortcut
+29 circle shortcut
+30 circle stairs oneway door
+31 circle shortcut
+32 circle shortcut
+33 circle shortcut
+34 circle loot oneway door
+35 circle shortcut
+36 circle shortcut
+37 circle shortcut
+38 circle shortcut
+39 circle shortcut
+40 circle shortcut
+41 circle shortcut
+42 circle shortcut
+43 circle shortcut
+44 circle stairs oneway
+45 circle loot oneway door
+46 circle shortcut
+47 circle shortcut
+48 circle shortcut
+49 circle shortcut
+50 circle stairs oneway door
+51 circle stairs
+52 circle shortcut
+53 circle stairs oneway
+54 circle shortcut
+55 circle stairs oneway door
+56 circle shortcut
+57 circle shortcut
+58 circle shortcut
+59 circle shortcut
+60 circle shortcut oneway
+61 circle shortcut
+62 circle shortcut
+63 circle stairs
+64 circle loot
+65 circle shortcut
+66 circle shortcut
+67 circle stairs door
+68 circle stairs oneway
+69 circle shortcut
+70 circle shortcut
+71 circle shortcut
+72 circle shortcut
+73 circle shortcut oneway
+74 circle shortcut
+75 circle shortcut
+76 circle shortcut
+77 circle shortcut
+78 circle shortcut
+79 circle loot oneway door
+80 circle shortcut
+81 circle loot
+82 circle shortcut
+83 circle shortcut
+84 circle shortcut oneway
+85 circle shortcut
+86 circle shortcut
+87 circle shortcut oneway
+88 circle shortcut
+89 circle loot
+90 circle shortcut
+91 circle shortcut
+92 circle shortcut oneway
+93 circle stairs oneway
+94 circle stairs door
+95 circle shortcut
+96 circle shortcut oneway
+97 circle stairs door
+98 circle shortcut
+99 circle shortcut oneway

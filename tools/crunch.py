@@ -13,7 +13,12 @@ joined a variable name and a keyword into a different token, the build stops.
 Lines 64-66 are kept exactly as written: in STORY they are the line the
 player LISTs and edits to escape the pit (V29), so they must read cleanly.
 
-usage: crunch.py <in.bas> <out.prg>
+With --join (V30), a line nobody jumps to is joined onto the line before it
+(with ":") when that line has no IF, isn't DATA and stays under 240
+characters: the program means the same, saves 5 bytes a line and BASIC
+walks fewer lines when it looks for a GOTO or GOSUB target.
+
+usage: crunch.py <in.bas> <out.prg> [--join]
 """
 import subprocess, sys, tempfile, os
 
@@ -52,6 +57,43 @@ def crunch(src):
             c = "REM"
         lines.append(n + " " + c)
     return "\n".join(lines) + "\n"
+
+
+def outside(text):
+    """text with everything in quotes blanked out"""
+    out, inq = [], False
+    for ch in text:
+        if ch == '"':
+            inq = not inq
+            out.append(ch)
+        else:
+            out.append("~" if inq else ch)
+    return "".join(out), inq
+
+
+def join(cr):
+    import re
+    lines = [l.split(" ", 1) for l in cr.splitlines()]
+    targets = set()
+    for n, t in lines:
+        o, _ = outside(t)
+        for m in re.finditer(r"(GOTO|GOSUB|THEN|RUN|LIST)([0-9][0-9,]*)", o):
+            targets |= {int(x) for x in m.group(2).split(",") if x}
+    out, groups = [], []
+    for n, t in lines:
+        if out:
+            pn, pt = out[-1]
+            po, open_q = outside(pt)
+            if (int(n) not in targets and n not in KEEP and pn not in KEEP and "IF" not in po
+                    and "DATA" not in po and "REM" not in po and not open_q and pt != "REM"
+                    and "DATA" not in outside(t)[0] and not t.startswith("REM")
+                    and len(pt) + 1 + len(t) <= 240):
+                out[-1] = (pn, pt + ":" + t)
+                groups[-1].append(int(n))
+                continue
+        out.append((n, t))
+        groups.append([int(n)])
+    return "\n".join(n + " " + t for n, t in out) + "\n", groups
 
 
 def tokenize(text):
@@ -109,7 +151,16 @@ def main():
     bad += [n for n in a if str(n) in KEEP and a[n] != b[n]]
     if bad:
         raise SystemExit("crunch changed the meaning of lines: %s" % bad[:10])
+    if "--join" in sys.argv[3:]:
+        jt, groups = join(cr)
+        b_prg = tokenize(jt)
+        j = lines_of(b_prg)
+        for g in groups:
+            assert j[g[0]] == b":".join(b[n] for n in g), "join changed line %d" % g[0]
+        b = j
     longest = max(len(v) for v in b.values()) + 5
+    if longest > 255:   # LOAD relinks lines with an 8-bit index: longer lines break the program
+        raise SystemExit("%s: a line is %d bytes; keep lines to 255" % (sys.argv[1], longest))
     open(sys.argv[2], "wb").write(b_prg)
     print("%s: %d -> %d bytes (longest line %d)" % (os.path.basename(sys.argv[2]),
           len(tokenize(src)), len(b_prg), longest))
