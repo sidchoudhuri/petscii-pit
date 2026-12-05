@@ -361,6 +361,20 @@ each piece.
     checks this)
   - monsters and Backtrack: do they ignore the direction?
 
+## Spoilers in the Repo — LOW PRIORITY (leave for now)
+- The STORY ending can be read in the repo by anyone who looks. Take care
+  of these later:
+  - the V29 commit message in main's history names the line (rewriting
+    main's history is risky; probably leave it)
+  - tools/crunch.py: the comment on the lines it keeps verbatim says what
+    they are for
+  - docs/roadmap.md, Win Condition: still describes the plan in words
+  - src/petsciipitending.bas: line 20's REM says what loads it
+  - src/levels.txt holds every clue in plain text, and
+    src/petsciipitstory.bas holds the lines themselves; these can't be
+    hidden while the source is in the repo
+- The disks only show what the game itself shows.
+
 ## Hidden Holes / Trap Tiles — IMPLEMENTED
 - From dungeon level 5, a level may have one hole: 20% chance on level 5,
   40% on 6, 60% on 7, 80% on 8, and always from level 9. Never more than
