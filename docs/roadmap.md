@@ -341,10 +341,12 @@ each piece.
   is revealed. Monsters never use circles.
 - From level 10, one pair per level, in two different rooms. You land
   beside the far circle, not on it, so you don't bounce back.
-- Some pairs are one-way: the far end has no circle back.
+- Some pairs are one-way: the far end has no circle back. That's allowed
+  as long as wherever you land still has a way out.
 - On some levels from 10, a required room is cut off from the corridors:
-  the stairs room, or a room holding a rune you need to win. Circles (and
-  later one-way corridors and hidden doors) are the only way in.
+  the stairs room, or a room holding a note or a rune, where you can't get
+  back to the rest of the level without a circle. Circles (and later
+  one-way corridors and hidden doors) are the only way in.
 - This divides a level into parts, and every part needs a way out: no
   matter which circle, one-way corridor or hidden door you take, you can
   still reach the stairs. The level checks (pitlevels.py for STORY,
@@ -359,6 +361,8 @@ each piece.
 ## Hidden Doors — DESIGNING (with the circles)
 - Walls that look just a bit different from the others: a gap through a
   wall that you can walk through once you know it is there.
+- You can see one by looking very closely; Keen Eyes makes it stand out.
+- Glyph: a first draft made for now, to be redrawn by Sid.
 - Another way into or out of a part of a level cut off from the rest.
 
 ## One-Way Corridors — PLANNED (idea, not designed yet)
