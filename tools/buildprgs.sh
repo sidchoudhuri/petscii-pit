@@ -7,7 +7,7 @@
 set -e
 T="$(dirname "$0")"
 for f in petsciipitloader petsciipitstory petsciipitendless petsciipitarena petsciipitdemo glyphshowcase petsciipitending; do
-  J=""; case $f in petsciipitstory|petsciipitendless) J=--join;; esac
+  J=""; case $f in petsciipitstory|petsciipitendless|petsciipitdemo) J=--join;; esac
   python3 "$T/crunch.py" src/$f.bas prg/$f.prg $J
 done
 python3 "$T/textbank.py" attach src/texts.txt prg/petsciipitloader.prg prg/musicshop.bin

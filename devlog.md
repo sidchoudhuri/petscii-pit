@@ -711,4 +711,6 @@
 - Hidden doors: walls that look just a little different. Look very
   closely, or let Keen Eyes show you.
 - Monsters stay off circles and doors.
+- The demo's thief knows about circles too, and takes one when it's the
+  only way to the stairs.
 - More room in STORY's memory for what's next.

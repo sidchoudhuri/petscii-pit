@@ -229,3 +229,10 @@
 - V23: wipes as in the game, no red (enter 6650-6670 and 7060, exit 6840).
 - V24: room reveal settings moved to 1518-1521 and the colour list to 13
   entries (1340, 7010-7040), to match the game's notes.
+- V30: teleportation circles and hidden doors, as in ENDLESS (7600-7660,
+  drawn by 106-109, recoloured after a room is revealed by 1405 and
+  7585). When the stairs room is cut off by a wall, its links in AJ% are
+  removed (7632), so the thief plans no route there; 3510 then calls 7700,
+  which sends it to the circle's room and onto the circle. After a
+  teleport (1916, 7596) it picks a new target. A hidden door is walkable,
+  so the thief follows the corridor through it.

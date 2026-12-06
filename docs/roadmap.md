@@ -336,7 +336,7 @@ each piece.
 - When built, being in a dark area should also switch the music to
   "Lamenting" (add the condition to the mood check, `QT=` at line 6470).
 
-## Teleportation Circles — IMPLEMENTED in STORY and ENDLESS (V30); the demo next
+## Teleportation Circles — IMPLEMENTED in STORY, ENDLESS and the demo (V30)
 - Glyph: PETSCII 113 (screen code 81), white, always visible once its room
   is revealed. Monsters never use circles.
 - From level 10, one pair per level, in two different rooms. You land
@@ -355,8 +355,8 @@ each piece.
   pass made for Sid to adjust). ENDLESS: placed by the generator.
 - Holes never go in a cut-off room. Backtrack (T) still reaches a visited
   room.
-- The demo's thief must learn circles, or it can never reach a cut-off
-  stairs room.
+- The demo's thief uses a circle when it's the only way to the stairs, and
+  walks through hidden doors (see roadmapdemo.md).
 - Built in V30:
   - STORY: levels.txt has "N circle off|shortcut|stairs|loot [oneway]
     [door]" for levels 10-99 (a first pass to adjust); pitlevels.py
