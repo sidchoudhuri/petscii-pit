@@ -415,6 +415,10 @@ each piece.
   x y" in levels.txt, stored as a one-way circle onto itself) instead of
   always one square right of the start; the editor moves it with a tap.
   STORY (4527, 5245) shows it there once the line is changed.
+- Drawn levels can now have circles (% in the map: two make a pair, or
+  one % and a ~ landing for one-way), hidden doors (=), CHAR's shop
+  ("N shop side x y") and monster groups ("N group x y n"); as_drawn(l)
+  writes any level as a drawn one, which the editor's Draw by hand uses.
 - pitlevels.py: cells(l) gives what each screen cell shows; the preview
   images and the editor both use it.
 
