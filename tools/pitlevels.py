@@ -692,23 +692,16 @@ SHOPLOOK = {"$": (132, 8), "1": (158, 5), "2": (158, 5), "C": (85, 9), "V": (213
 MLOOK = {1: (83, 5), 2: (88, 7), 3: (90, 8), 4: (84, 5), 5: (86, 10), 6: (91, 2), 7: (65, 4)}
 
 
-def render(l, charset, scale=2):
-    from PIL import Image
-    img = Image.new("RGB", (320, 200))
-    px = img.load()
+def cells(l):
+    """What each screen cell shows: a list of 1000 (screen code, colour), as
+    the game draws the level (also used by the web level editor)."""
+    out = [(32, 0)] * 1000
 
     def put(ix, code, col):
-        y0, x0 = divmod(ix, W)
-        for r in range(8):
-            bits = charset[code * 8 + r]
-            for c in range(8):
-                if bits & (128 >> c):
-                    px[x0 * 8 + c, y0 * 8 + r] = PAL[col]
+        out[ix] = (code, col)
 
     for ix in range(120, 1000):
-        code, col = LOOK[l["ma"][ix]]
-        if code != 32:
-            put(ix, code, col)
+        put(ix, *LOOK[l["ma"][ix]])
     if l["hole"] >= 0:
         put(l["hole"], 87, 15)                 # shown here so it can be reviewed
     for ix, t, g in l["monsters"]:
@@ -721,8 +714,7 @@ def render(l, charset, scale=2):
                 ch = t[r * 7 + x]
                 yy = ys + 1 + (4 - r if qb == 2 else r)
                 xx = xs + 1 + (6 - x if qb == 4 else x)
-                code, col = SHOPLOOK.get(ch, (159, 11))
-                put(yy * W + xx, code, col)
+                put(yy * W + xx, *SHOPLOOK.get(ch, (159, 11)))
     c = l.get("circle")
     if c:                                      # circles white, a one-way landing light blue
         put(c[0], 81, 1)
@@ -731,6 +723,22 @@ def render(l, charset, scale=2):
         put(ix, 102, 15)
     rx, ry, rw, rh = l["rooms"][0]
     put((ry + rh // 2) * W + rx + rw // 2, 128, 3)
+    return out
+
+
+def render(l, charset, scale=2):
+    from PIL import Image
+    img = Image.new("RGB", (320, 200))
+    px = img.load()
+    for ix, (code, col) in enumerate(cells(l)):
+        if code == 32:
+            continue
+        y0, x0 = divmod(ix, W)
+        for r in range(8):
+            bits = charset[code * 8 + r]
+            for c in range(8):
+                if bits & (128 >> c):
+                    px[x0 * 8 + c, y0 * 8 + r] = PAL[col]
     return img.resize((320 * scale, 200 * scale), Image.NEAREST)
 
 

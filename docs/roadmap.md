@@ -405,6 +405,15 @@ each piece.
     checks this)
   - monsters and Backtrack: do they ignore the direction?
 
+## Level Editor — IN PROGRESS (V31, on m0n.de, owner only)
+- A web page at m0n.de/pit-editor/ that runs tools/pitlevels.py in the
+  browser (Pyodide), so levels are built and checked exactly as the real
+  build does. Part 1 done: view, re-roll seeds, rune, circles, checks, save
+  levels.txt. Next: draw maps by hand, notes and names, play-test in
+  m0n.de's C64.
+- pitlevels.py: cells(l) gives what each screen cell shows; the preview
+  images and the editor both use it.
+
 ## Spoilers in the Repo — LOW PRIORITY (leave for now)
 - The STORY ending can be read in the repo by anyone who looks. Take care
   of these later:
