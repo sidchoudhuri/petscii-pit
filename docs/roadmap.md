@@ -336,15 +336,59 @@ each piece.
 - When built, being in a dark area should also switch the music to
   "Lamenting" (add the condition to the mood check, `QT=` at line 6470).
 
-## Teleportation Circles — PLANNED (idea, not designed yet)
-- Deeper in the dungeon: rooms containing only "O" characters and nothing
-  else.
-- Stepping into one teleports the player to a matching circle on the other
-  side of the dungeon level.
-- Glyph decided: PETSCII 113 (screen code 81 for our POKE-based rendering —
-  worth a visual check on real hardware once built).
+## Teleportation Circles — IMPLEMENTED in STORY, ENDLESS and the demo (V30)
+- Glyph: PETSCII 113 (screen code 81), white, always visible once its room
+  is revealed. Monsters never use circles.
+- From level 10, one pair per level, in two different rooms. You land
+  beside the far circle, not on it, so you don't bounce back.
+- Some pairs are one-way: the far end has no circle back. That's allowed
+  as long as wherever you land still has a way out.
+- On some levels from 10, a required room is cut off from the corridors:
+  the stairs room, or a room holding a note or a rune, where you can't get
+  back to the rest of the level without a circle. Circles (and later
+  one-way corridors and hidden doors) are the only way in.
+- This divides a level into parts, and every part needs a way out: no
+  matter which circle, one-way corridor or hidden door you take, you can
+  still reach the stairs. The level checks (pitlevels.py for STORY,
+  the generator for ENDLESS) prove it before a level is used.
+- STORY: a circle command in levels.txt; pairs placed by hand (a first
+  pass made for Sid to adjust). ENDLESS: placed by the generator.
+- Holes never go in a cut-off room. Backtrack (T) still reaches a visited
+  room.
+- The demo's thief uses a circle when it's the only way to the stairs, and
+  walks through hidden doors (see roadmapdemo.md).
+- Built in V30:
+  - STORY: levels.txt has "N circle off|shortcut|stairs|loot [oneway]
+    [door]" for levels 10-99 (a first pass to adjust); pitlevels.py
+    places them, and refuses a level where any part you can reach has no
+    way to the stairs. The record carries the pair, the landings and the
+    doors; the game marks them MA% 18 and 19 after the map is unpacked.
+  - ENDLESS: from level 10, one pair per level; about 1 level in 3 cuts the
+    stairs room off (only when a single corridor reaches it), half of those
+    with a hidden door; some pairs are one-way. Loot rooms are STORY only
+    (ENDLESS has no floor runes or notes).
+  - Monsters never step on circles or doors. You land beside the far
+    circle, or on the spot itself for a one-way pair.
+  - Not handled yet: a monster standing on the landing when you arrive.
+- Memory for it (V30): STORY's longest texts moved to the text bank (now
+  full: 2028 of 2048 bytes), notes read by machine code (SYS 1240) instead
+  of a BASIC loop, and the build joins lines nobody jumps to (crunch.py
+  --join, STORY and ENDLESS: about 800 bytes each).
+
+## Hidden Doors — IMPLEMENTED (V30)
+- Walls that look just a bit different from the others: a gap through a
+  wall that you can walk through once you know it is there.
+- You can see one by looking very closely; Keen Eyes makes it stand out.
+- Glyph: a first draft made for now, to be redrawn by Sid: screen code 230
+  (the wall, 102, with two pixels out of place), in src/petscii-pit.pf and
+  the loader (line 125). Drawn in the wall's colour; Keen Eyes shows it
+  light grey.
+- Another way into or out of a part of a level cut off from the rest.
 
 ## One-Way Corridors — PLANNED (idea, not designed yet)
+- Like circles, they can be the only way into a required room (the stairs
+  room or a rune you need to win), and every part of a level they cut off
+  must still have a way out.
 - Corridors you can walk through in one direction only, so the way back to
   a room is cut off and you have to find another route (or use Backtrack,
   teleportation circles or the stairs).
@@ -360,6 +404,20 @@ each piece.
   - every room must still be reachable from the start (the generator
     checks this)
   - monsters and Backtrack: do they ignore the direction?
+
+## Spoilers in the Repo — LOW PRIORITY (leave for now)
+- The STORY ending can be read in the repo by anyone who looks. Take care
+  of these later:
+  - the V29 commit message in main's history names the line (rewriting
+    main's history is risky; probably leave it)
+  - tools/crunch.py: the comment on the lines it keeps verbatim says what
+    they are for
+  - docs/roadmap.md, Win Condition: still describes the plan in words
+  - src/petsciipitending.bas: line 20's REM says what loads it
+  - src/levels.txt holds every clue in plain text, and
+    src/petsciipitstory.bas holds the lines themselves; these can't be
+    hidden while the source is in the repo
+- The disks only show what the game itself shows.
 
 ## Hidden Holes / Trap Tiles — IMPLEMENTED
 - From dungeon level 5, a level may have one hole: 20% chance on level 5,

@@ -700,3 +700,17 @@
   old ending.
 - Two disks: disk 1 is the game (STORY, ENDLESS, ARENA). Disk 2 holds the
   demo, the glyph showcase and the Grand Medley, with its own menu.
+
+## Version 30: Circles and Hidden Doors
+- Teleportation circles from level 10, in STORY and ENDLESS: one pair a
+  level. Step on one and you come out beside the other. Some only go one
+  way.
+- Some levels cut a room off from the corridors: the stairs room, or in
+  STORY a room holding a rune or a note. A circle is the way in, and there
+  is always a way back out.
+- Hidden doors: walls that look just a little different. Look very
+  closely, or let Keen Eyes show you.
+- Monsters stay off circles and doors.
+- The demo's thief knows about circles too, and takes one when it's the
+  only way to the stairs.
+- More room in STORY's memory for what's next.

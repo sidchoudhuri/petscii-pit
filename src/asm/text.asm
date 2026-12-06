@@ -10,6 +10,9 @@
 ; SYS 1027,N  FETCH message N into the buffer (length at 1152, text after it)
 ; SYS 1030    PUT: copy the buffer text into the newest string, which BASIC
 ;             has just made the right length with MS$=LEFT$(BL$,PEEK(1152))
+; SYS 1240,A  READ a text from a STORY level record at address A (a length
+;             byte, bit 7 a flag, then the text) into the buffer, as FETCH
+;             does; record bytes below 32 become 64-95 (V30)
 
 bank    = $b200
 buf     = $0480
@@ -70,3 +73,25 @@ done    lda $59
         iny
         bne -
 out     rts
+
+; READ: in the gap between the buffer and the instructions routine ($0500)
+        * = $04d8
+rec     jsr $aefd       ; CHKCOM
+        jsr $ad8a       ; FRMNUM
+        jsr $b7f7       ; GETADR: address to $14/$15
+        ldy #0
+        lda ($14),y
+        and #$7f
+        sta buf
+        tax
+        beq ++
+-       iny
+        lda ($14),y
+        cmp #32
+        bcs +
+        adc #64
++       sta buf,y
+        dex
+        bne -
+++      rts
+

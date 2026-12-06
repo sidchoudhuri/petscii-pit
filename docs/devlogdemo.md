@@ -334,3 +334,7 @@ details differ.
   can't step on the stairs on its way there.
 - The title has a new line, A - ENTER THE ARENA; nothing else changed
   for the demo.
+
+## Version 30
+- The thief now meets teleportation circles and hidden doors from level 10,
+  and uses a circle when it's the only way to the stairs.

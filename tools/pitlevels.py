@@ -23,12 +23,18 @@ Packed level record (padded to whole 254-byte blocks):
   ..     fixed monsters: count, then per monster: cell lo, cell hi, type
          (1 leech 2 goblin 3 imp 4 serpent 5 guard 6 cultist 7 golem), group size.
          0 = monsters are placed at random by the game.
+  ..     teleportation circle (V30): 0 = none, 1 = a two-way pair, 2 = one-way;
+         then circle A, circle B (0 for one-way), landing beside B (where
+         stepping on A takes you), landing beside A (0 for one-way), 2 bytes
+         each, lo/hi
+  ..     hidden doors (V30): count, then per door: cell lo, cell hi, room
   ..     room names: per room a length and the text (screen codes);
          length 0 = the game names the room itself
   ..     map, rows 3-24 (880 cells) as runs: one byte = type*16 + (run-1)
 Map cell types: 0 blank, 1 floor, 2 room wall, 3 the light (the ending's
 cursor), 4 its halo, 5 potion, 6 chest, 7 rune, 8 note (scroll, screen code
-167), 9 stairs, 10 corridor wall.
+167), 9 stairs, 10 corridor wall. Circles are floor and hidden doors are room
+wall in the map; the game marks them (MA% 18 and 19) from their own lists.
 
 Files:
   levels.prg    block 0 = "PIT LEVELS" header, then each level padded to
@@ -46,6 +52,15 @@ levels.txt (src/levels.txt in the repo, or next to the tool), one change per lin
   30 lore LINE ONE | LINE TWO      a note only Glyph Lore can read
   5 char LINE ONE | LINE TWO       what CHAR says in his shop (19 a line)
   1 room 2 4 7 5                   hand-made level: rooms in order (x y w h)
+  40 circle stairs oneway door     the level's teleportation circles (from
+                                   level 10, generated levels): off, shortcut
+                                   (a pair between two far rooms), stairs (the
+                                   stairs room is cut off from the corridors)
+                                   or loot (the rune's room, else a note's, is
+                                   cut off); oneway = the far end has no circle
+                                   back; door = the cut-off room's openings
+                                   become hidden doors (loot + oneway always
+                                   has doors, as the way back)
   1 name 4 DORMITORY               a room's name (any level)
   ending THE TEXT OF ONE LINE      the ending, up to 10 lines of 39
   1 map                            hand-made level: the next 22 lines are
@@ -68,6 +83,7 @@ import random, sys, os
 W, ROW0, ROW1 = 40, 3, 24
 BLANK, FLOOR, WALL, POTION, CHEST, RUNE, NOTE, STAIRS, CWALL = 0, 1, 2, 5, 6, 7, 8, 9, 10
 LIGHT, HALO = 3, 4
+CIRCLE, DOOR = 18, 19       # the game's MA% values; not in the packed map
 MONSTERS = "LGIEUTM"
 
 
@@ -229,23 +245,150 @@ def gen_level(lv, rng, rune=True, notes=()):
 
 
 
-def reachable(lvl):
+def moves(lvl):
+    """Where you can step from each standing cell: walls block, hidden doors
+    don't, and stepping onto a circle puts you on its landing (V30)."""
     ma = lvl["ma"]
-    rx, ry, rw, rh = lvl["rooms"][0]
-    start = (ry + rh // 2) * W + rx + rw // 2
-    seen, todo = {start}, [start]
-    while todo:
-        c = todo.pop()
-        if ma[c] == STAIRS:
-            return True
-        y, x = divmod(c, W)
+    doors = {d for d, _ in lvl.get("doors", [])}
+    jump = {}
+    c = lvl.get("circle")
+    if c:
+        a, b, la, lb = c
+        jump[a] = la
+        if b:
+            jump[b] = lb
+    go = lambda n: n in doors or (ma[n] not in (BLANK, WALL, CWALL) and n not in jump) or n in jump
+    out = {}
+    for cell in range(ROW0 * W, (ROW1 + 1) * W):
+        if cell in jump or not (cell in doors or ma[cell] not in (BLANK, WALL, CWALL)):
+            continue
+        y, x = divmod(cell, W)
+        out[cell] = []
         for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
             if 0 <= nx < W and ROW0 <= ny <= ROW1:
                 n = ny * W + nx
-                if n not in seen and ma[n] not in (BLANK, WALL, CWALL):
-                    seen.add(n)
-                    todo.append(n)
-    return False
+                if go(n):
+                    out[cell].append(jump.get(n, n))
+    return out
+
+
+def spread(graph, start):
+    seen, todo = {start}, [start]
+    while todo:
+        for n in graph.get(todo.pop(), ()):
+            if n not in seen:
+                seen.add(n)
+                todo.append(n)
+    return seen
+
+
+def start_cell(lvl):
+    rx, ry, rw, rh = lvl["rooms"][0]
+    return (ry + rh // 2) * W + rx + rw // 2
+
+
+def reachable(lvl):
+    st = [c for c in range(1000) if lvl["ma"][c] == STAIRS]
+    return bool(st) and st[0] in spread(moves(lvl), start_cell(lvl))
+
+
+def way_out(lvl):
+    """Every cell you can get to can still get to the stairs (V30)."""
+    g = moves(lvl)
+    st = [c for c in range(1000) if lvl["ma"][c] == STAIRS][0]
+    back = {}
+    for c, ns in g.items():
+        for n in ns:
+            back.setdefault(n, []).append(c)
+    there = spread(g, start_cell(lvl))
+    return st in there and there <= spread(back, st)
+
+
+def room_of(lvl, cell):
+    y, x = divmod(cell, W)
+    for i, (rx, ry, rw, rh) in enumerate(lvl["rooms"]):
+        if rx < x < rx + rw - 1 and ry < y < ry + rh - 1:
+            return i
+    return -1
+
+
+def spot(lvl, k, rng, avoid):
+    """A circle cell in room k (0-based) and a landing beside it."""
+    rx, ry, rw, rh = lvl["rooms"][k]
+    ma, centre = lvl["ma"], (ry + rh // 2) * W + rx + rw // 2
+    free = lambda c: ma[c] == FLOOR and c != lvl["hole"] and c != centre and c not in avoid \
+        and room_of(lvl, c) == k
+    cells = [y * W + x for y in range(ry + 1, ry + rh - 1) for x in range(rx + 1, rx + rw - 1)]
+    rng.shuffle(cells)
+    for c in cells:
+        if free(c):
+            for d in (1, -1, W, -W):
+                if ma[c + d] == FLOOR and room_of(lvl, c + d) == k and c + d != lvl["hole"] and c + d not in avoid:
+                    return c, c + d
+    return None
+
+
+def openings(lvl, k):
+    rx, ry, rw, rh = lvl["rooms"][k]
+    return [y * W + x for y in range(ry, ry + rh) for x in range(rx, rx + rw)
+            if (x in (rx, rx + rw - 1) or y in (ry, ry + rh - 1)) and lvl["ma"][y * W + x] == FLOOR]
+
+
+def add_circles(lvl, mode, oneway, door, rng):
+    """Place the level's circle pair and any hidden doors; falls back to a
+    plain shortcut, then to none, if the way out can't be kept (V30)."""
+    rooms, ma = lvl["rooms"], lvl["ma"]
+    cen = lambda k: (rooms[k][0] + rooms[k][2] // 2, rooms[k][1] + rooms[k][3] // 2)
+    dist = lambda a, b: abs(cen(a)[0] - cen(b)[0]) + abs(cen(a)[1] - cen(b)[1])
+    stairs = next(c for c in range(1000) if ma[c] == STAIRS)
+    for m in (mode, "shortcut"):
+        if m == "off":
+            break
+        trial = dict(lvl, ma=list(ma), doors=[], circle=None)
+        if m == "shortcut":
+            pairs = sorted(((i, j) for i in range(len(rooms)) for j in range(i + 1, len(rooms))),
+                           key=lambda ij: (-dist(*ij), ij))
+            a, t = next(((i, j) for i, j in pairs if spot(trial, i, random.Random(0), ())
+                         and spot(trial, j, random.Random(0), ())), (0, 0))
+            if a == t:
+                continue
+            way = oneway
+        else:
+            if m == "stairs":
+                t = room_of(lvl, stairs)
+            else:
+                t = next((room_of(lvl, c) for want in (RUNE, NOTE) for c in range(1000)
+                          if ma[c] == want and room_of(lvl, c) not in (0, room_of(lvl, stairs), -1)), -1)
+            if t <= 0 or (lvl["hole"] >= 0 and room_of(lvl, lvl["hole"]) == t):
+                continue
+            gaps = openings(lvl, t)
+            hidden = door or (m == "loot" and oneway)
+            if not gaps or len(gaps) > 4:
+                continue
+            for c in gaps:
+                trial["ma"][c] = WALL
+                if hidden:
+                    trial["doors"].append((c, t + 1))
+            a = max((i for i in range(len(rooms)) if i != t and spot(trial, i, random.Random(0), ())),
+                    key=lambda i: (dist(i, t), i), default=-1)
+            if a < 0:
+                continue
+            way = oneway
+        s1 = spot(trial, a, rng, ())
+        s2 = spot(trial, t, rng, s1 or ())
+        if not s1 or not s2:
+            continue
+        trial["circle"] = (s1[0], 0, s2[1], 0) if way else (s1[0], s2[0], s2[1], s1[1])
+        if way:                                   # one-way: you land on the spot itself
+            trial["circle"] = (s1[0], 0, s2[0], 0)
+        if not way_out(trial):
+            continue
+        if m == "loot" and not any(trial["ma"][c] in (RUNE, NOTE) and room_of(trial, c) == t
+                                   for c in spread(moves(trial), start_cell(trial))):
+            continue
+        lvl.update(ma=trial["ma"], doors=trial["doors"], circle=trial["circle"], cut=m + " oneway" * way)
+        return
+    lvl.update(doors=[], circle=None, cut="off")
 
 
 def make_level(lv, seed, rune=True, notes=()):
@@ -354,6 +497,11 @@ def read_options(path):
             if len(t.strip()) > 30:
                 raise SystemExit("levels.txt line %d: a room name is up to 30 characters" % n)
             o.setdefault("names", {})[int(k)] = screen_codes(t.strip())
+        elif cmd == "circle":
+            w = parts[2].lower().split()
+            if not w or w[0] not in ("off", "shortcut", "stairs", "loot") or not set(w[1:]) <= {"oneway", "door"}:
+                raise SystemExit("levels.txt line %d: circle off|shortcut|stairs|loot [oneway] [door]" % n)
+            o["circle"] = (w[0], "oneway" in w, "door" in w)
         elif cmd == "room":
             o.setdefault("rooms", []).append(tuple(int(v) for v in parts[2].split()))
         elif cmd == "map":
@@ -376,6 +524,9 @@ def all_levels(opts):
             l = hand_level(lv, o)
         else:
             l = make_level(lv, o.get("seed", 1000 + lv), o.get("rune", True), o.get("notes", ()))
+            if 10 <= lv < 100:
+                c = o.get("circle", ("shortcut", False, False))
+                add_circles(l, c[0], c[1], c[2], random.Random(l["seed"] * 31 + 7))
         for k in o.get("names", {}):
             if not 1 <= k <= l["nr"]:
                 raise SystemExit("level %d: no room %d to name" % (lv, k))
@@ -406,6 +557,14 @@ def pack(l):
     out.append(len(l["monsters"]))
     for ix, t, g in l["monsters"]:
         out += bytes([ix & 255, ix >> 8, t, g])
+    c = l.get("circle")
+    out.append(0 if not c else 1 + (c[1] == 0))
+    if c:
+        for v in c:
+            out += bytes([v & 255, v >> 8])
+    out.append(len(l.get("doors", [])))
+    for ix, k in l.get("doors", []):
+        out += bytes([ix & 255, ix >> 8, k])
     for k in range(1, l["nr"] + 1):
         nm = l["names"].get(k, b"")
         out += bytes([len(nm)]) + nm
@@ -447,6 +606,13 @@ def unpack(b):
     m = b[p]; p += 1
     mons = [(b[p + 4 * j] | b[p + 4 * j + 1] << 8, b[p + 4 * j + 2], b[p + 4 * j + 3]) for j in range(m)]
     p += 4 * m
+    circle = None
+    if b[p]:
+        circle = tuple(b[p + 1 + 2 * j] | b[p + 2 + 2 * j] << 8 for j in range(4))
+        p += 8
+    p += 1
+    doors = [(b[p + 1 + 3 * j] | b[p + 2 + 3 * j] << 8, b[p + 3 + 3 * j]) for j in range(b[p])]
+    p += 1 + 3 * b[p]
     names = {}
     for k in range(1, nr + 1):
         if b[p]:
@@ -457,7 +623,7 @@ def unpack(b):
         cells += [b[p] >> 4] * ((b[p] & 15) + 1)
         p += 1
     return dict(nr=nr, rooms=rooms, rt=rt, hole=-1 if h == 0xFFFF else h, shop=shop, char=char,
-                notes=notes, monsters=mons, names=names, ma=[0] * 120 + cells)
+                notes=notes, monsters=mons, names=names, ma=[0] * 120 + cells, circle=circle, doors=doors)
 
 
 DEFAULT_ENDING = ["YOU HAVE REACHED THE BOTTOM", "OF THE PIT.", "", "(THE ENDING TEXT GOES HERE.)"]
@@ -557,6 +723,12 @@ def render(l, charset, scale=2):
                 xx = xs + 1 + (6 - x if qb == 4 else x)
                 code, col = SHOPLOOK.get(ch, (159, 11))
                 put(yy * W + xx, code, col)
+    c = l.get("circle")
+    if c:                                      # circles white, a one-way landing light blue
+        put(c[0], 81, 1)
+        put(c[1], 81, 1) if c[1] else put(c[2], 81, 14)
+    for ix, k in l.get("doors", []):           # hidden doors as Keen Eyes shows them
+        put(ix, 102, 15)
     rx, ry, rw, rh = l["rooms"][0]
     put((ry + rh // 2) * W + rx + rw // 2, 128, 3)
     return img.resize((320 * scale, 200 * scale), Image.NEAREST)
@@ -581,6 +753,8 @@ def check(l):
     assert u["monsters"] == l["monsters"]
     assert u["names"] == l["names"]
     assert u["shop"] == l.get("shop")
+    assert u["circle"] == l.get("circle") and u["doors"] == l.get("doors", [])
+    assert way_out(l), "level %d: a part of the level has no way to the stairs" % l["lv"]
     if l.get("shop"):                                  # the shop door is reachable from the start
         qb, xs, ys = l["shop"]
         d = (ys + 3 + 3 * (qb == 1) - 3 * (qb == 2)) * W + xs + 4 + 4 * (qb == 3) - 4 * (qb == 4)
@@ -626,13 +800,13 @@ def main():
     prg, where = levels_prg(levels, opts)
     open(os.path.join(out, "levels.prg"), "wb").write(prg)
     with open(os.path.join(out, "stats.csv"), "w") as f:
-        f.write("level,rooms,hole,rune,notes,bytes,blocks,seed,made,shop\n")
+        f.write("level,rooms,hole,rune,notes,bytes,blocks,seed,made,shop,circle\n")
         for l, (first, n) in zip(levels, where):
             check(l)
             render(l, cs, 1).save(os.path.join(out, "level-%03d.png" % l["lv"]))
-            f.write("%d,%d,%d,%d,%d,%d,%d,%d,%s,%d\n" % (l["lv"], l["nr"], l["hole"] >= 0, RUNE in l["ma"],
+            f.write("%d,%d,%d,%d,%d,%d,%d,%d,%s,%d,%s\n" % (l["lv"], l["nr"], l["hole"] >= 0, RUNE in l["ma"],
                                                        len(l["notes"]), len(pack(l)), n, l["seed"], l["made"],
-                                                       bool(l.get("shop"))))
+                                                       bool(l.get("shop")), l.get("cut", "")))
     print("levels.prg: %d bytes, %d blocks; levels of 1 block: %d, 2 blocks: %d" % (
         len(prg), -(-(len(prg) - 2) // 254), sum(1 for _, n in where[:101] if n == 1),
         sum(1 for _, n in where[:101] if n == 2)))
