@@ -411,6 +411,10 @@ each piece.
   build does. Part 1 done: view, re-roll seeds, rune, circles, checks, save
   levels.txt. Next: draw maps by hand, notes and names, play-test in
   m0n.de's C64.
+- Level 100's way-out circle is now part of the level record ("100 escape
+  x y" in levels.txt, stored as a one-way circle onto itself) instead of
+  always one square right of the start; the editor moves it with a tap.
+  STORY (4527, 5245) shows it there once the line is changed.
 - pitlevels.py: cells(l) gives what each screen cell shows; the preview
   images and the editor both use it.
 

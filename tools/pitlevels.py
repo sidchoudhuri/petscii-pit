@@ -52,6 +52,10 @@ levels.txt (src/levels.txt in the repo, or next to the tool), one change per lin
   30 lore LINE ONE | LINE TWO      a note only Glyph Lore can read
   5 char LINE ONE | LINE TWO       what CHAR says in his shop (19 a line)
   1 room 2 4 7 5                   hand-made level: rooms in order (x y w h)
+  100 escape 31 16                 where level 100's way-out circle appears once
+                                   the line is changed (x y, a floor square in
+                                   a room, not where you start; default: just
+                                   right of the start)
   40 circle stairs oneway door     the level's teleportation circles (from
                                    level 10, generated levels): off, shortcut
                                    (a pair between two far rooms), stairs (the
@@ -254,7 +258,8 @@ def moves(lvl):
     c = lvl.get("circle")
     if c:
         a, b, la, lb = c
-        jump[a] = la
+        if a != la:                            # level 100's way out (a == la) leaves the level: plain floor here
+            jump[a] = la
         if b:
             jump[b] = lb
     go = lambda n: n in doors or (ma[n] not in (BLANK, WALL, CWALL) and n not in jump) or n in jump
@@ -497,6 +502,12 @@ def read_options(path):
             if len(t.strip()) > 30:
                 raise SystemExit("levels.txt line %d: a room name is up to 30 characters" % n)
             o.setdefault("names", {})[int(k)] = screen_codes(t.strip())
+        elif cmd == "escape":
+            try:
+                x, y = (int(v) for v in parts[2].split())
+            except ValueError:
+                raise SystemExit("levels.txt line %d: escape <x> <y>" % n)
+            o["escape"] = y * W + x
         elif cmd == "circle":
             w = parts[2].lower().split()
             if not w or w[0] not in ("off", "shortcut", "stairs", "loot") or not set(w[1:]) <= {"oneway", "door"}:
@@ -527,6 +538,11 @@ def all_levels(opts):
             if 10 <= lv < 100:
                 c = o.get("circle", ("shortcut", False, False))
                 add_circles(l, c[0], c[1], c[2], random.Random(l["seed"] * 31 + 7))
+        if lv == 100:                          # the way out: kept as a one-way circle onto itself;
+            e = o.get("escape", start_cell(l) + 1)   # the game shows it only after the line is changed
+            if l["ma"][e] != FLOOR or room_of(l, e) < 0 or e == start_cell(l):
+                raise SystemExit("level 100: the escape circle needs a floor square in a room, not the start")
+            l["circle"] = (e, 0, e, 0)
         for k in o.get("names", {}):
             if not 1 <= k <= l["nr"]:
                 raise SystemExit("level %d: no room %d to name" % (lv, k))
