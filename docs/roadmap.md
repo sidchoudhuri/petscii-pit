@@ -10,8 +10,8 @@ STORY has about 1.1 KB of BASIC free on level 100, the text bank is full
 (20 bytes left), and $BD32-$BFFF under the BASIC ROM (about 720 bytes) is
 free. Anything that adds messages needs text space first.
 
-1. Bug: a monster on a circle's landing when you teleport. Small, a few
-   bytes. Fix first.
+1. Bug: a monster on a circle's landing when you teleport. FIXED (V31,
+   about 180 bytes of STORY).
 2. Combat balance check ("too easy once armed"). Numbers only, no memory.
 3. Room and corridor wall glyphs (bricks and rough rock). Charset only, no BASIC memory; the
    work is in the design and in updating the bleed, showcase, demo and
@@ -403,7 +403,9 @@ per decade) or splitting the game with the passage rune.
     (ENDLESS has no floor runes or notes).
   - Monsters never step on circles or doors. You land beside the far
     circle, or on the spot itself for a one-way pair.
-  - Not handled yet: a monster standing on the landing when you arrive.
+  - A monster standing on the landing when you arrive: you come out on a
+    free square beside it (left, right, up, down); if all are taken, you
+    fight it from where you stand (V31, lines 7594-7599).
 - Memory for it (V30): STORY's longest texts moved to the text bank (now
   full: 2028 of 2048 bytes), notes read by machine code (SYS 1240) instead
   of a BASIC loop, and the build joins lines nobody jumps to (crunch.py

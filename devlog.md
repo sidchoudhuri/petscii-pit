@@ -714,3 +714,11 @@
 - The demo's thief knows about circles too, and takes one when it's the
   only way to the stairs.
 - More room in STORY's memory for what's next.
+
+## Version 31: The Level Editor
+- Levels can be drawn and tuned in a level editor (on m0n.de, for the
+  author only). The tutorial's light is now a 2x2 cursor, and level 100's
+  way-out circle has its place set by the level.
+- Stepping off a circle onto a monster no longer happens: you come out on
+  a free square beside the landing. If every square around it is taken,
+  you fight the monster standing there. The demo's thief does the same.
