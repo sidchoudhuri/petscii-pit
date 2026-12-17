@@ -52,6 +52,14 @@ levels.txt (src/levels.txt in the repo, or next to the tool), one change per lin
   30 lore LINE ONE | LINE TWO      a note only Glyph Lore can read
   5 char LINE ONE | LINE TWO       what CHAR says in his shop (19 a line)
   1 room 2 4 7 5                   hand-made level: rooms in order (x y w h)
+                                   map characters also: % circle (two = a pair),
+                                   ~ the landing of a one-way circle, = hidden door
+  1 shop 2 10 4                    a drawn level's CHAR's shop (side, x, y)
+  1 group 12 6 3                   a drawn level's monster at x y comes 3 at a time
+  100 escape 31 16                 where level 100's way-out circle appears once
+                                   the line is changed (x y, a floor square in
+                                   a room, not where you start; default: just
+                                   right of the start)
   40 circle stairs oneway door     the level's teleportation circles (from
                                    level 10, generated levels): off, shortcut
                                    (a pair between two far rooms), stairs (the
@@ -254,7 +262,8 @@ def moves(lvl):
     c = lvl.get("circle")
     if c:
         a, b, la, lb = c
-        jump[a] = la
+        if a != la:                            # level 100's way out (a == la) leaves the level: plain floor here
+            jump[a] = la
         if b:
             jump[b] = lb
     go = lambda n: n in doors or (ma[n] not in (BLANK, WALL, CWALL) and n not in jump) or n in jump
@@ -409,7 +418,9 @@ def hand_level(lv, o):
         raise SystemExit("level %d map: give at least 2 rooms (start and stairs)" % lv)
     ma, hole, mons, notepos = [0] * 1000, -1, [], []
     code = {" ": BLANK, ".": FLOOR, "#": WALL, "+": CWALL, "P": POTION, "C": CHEST,
-            "S": STAIRS, "R": RUNE, "N": NOTE, "O": FLOOR, "*": LIGHT, ":": HALO}
+            "S": STAIRS, "R": RUNE, "N": NOTE, "O": FLOOR, "*": LIGHT, ":": HALO,
+            "%": FLOOR, "~": FLOOR, "=": WALL}      # V31: circle, one-way landing, hidden door
+    circ, land, doors = [], [], []
     for y, row in enumerate(rows, ROW0):
         row = row.ljust(40)[:40]
         for x, ch in enumerate(row):
@@ -423,6 +434,12 @@ def hand_level(lv, o):
                     hole = ix
                 if ch == "N":
                     notepos.append(ix)
+                if ch == "%":
+                    circ.append(ix)
+                if ch == "~":
+                    land.append(ix)
+                if ch == "=":
+                    doors.append(ix)
             else:
                 raise SystemExit("level %d map: unknown character %r at row %d" % (lv, ch, y))
     texts = o.get("notes", [])
@@ -439,11 +456,66 @@ def hand_level(lv, o):
     st = [i for i, (rx, ry, rw, rh) in enumerate(rooms)
           if STAIRS in [ma[y * W + x] for y in range(ry, ry + rh) for x in range(rx, rx + rw)]]
     rt[st[0] if st else -1] = 2               # the stairs room (hidden rooms may follow it)
+    for ix, g in o.get("groups", {}).items():          # "N group x y n": a monster that comes n at a time
+        for k, (mx, t, _) in enumerate(mons):
+            if mx == ix:
+                mons[k] = (mx, t, g)
     l = dict(lv=lv, nr=len(rooms), rooms=rooms, rt=rt, hole=hole, notes=list(zip(notepos, texts)),
              monsters=mons, names={}, ma=ma, seed=0, made="hand-made")
+    if "shop" in o:
+        l["shop"] = o["shop"]
+    # circles: two % = a two-way pair (you land beside the other one); one % and one ~ = one-way, landing on ~
+    if circ or land:
+        if not (len(circ) == 2 and not land) and not (len(circ) == 1 and len(land) == 1):
+            raise SystemExit("level %d map: circles are two %% (a pair) or one %% and one ~ (one-way)" % lv)
+        def beside(c):
+            for d in (1, -1, W, -W):
+                if ma[c + d] == FLOOR and c + d not in circ and c + d not in land and c + d != hole:
+                    return c + d
+            raise SystemExit("level %d map: the circle at %d,%d has no floor beside it" % (lv, c % W, c // W))
+        if land:
+            l["circle"] = (circ[0], 0, land[0], 0)
+        else:
+            l["circle"] = (circ[0], circ[1], beside(circ[1]), beside(circ[0]))
+    l["doors"] = []
+    for ix in doors:                                    # a hidden door is in a room's wall
+        k = next((i for i, (rx, ry, rw, rh) in enumerate(rooms)
+                  if rx <= ix % W < rx + rw and ry <= ix // W < ry + rh), -1)
+        if k < 0:
+            raise SystemExit("level %d map: the hidden door at %d,%d is not in a room's wall" % (lv, ix % W, ix // W))
+        l["doors"].append((ix, k + 1))
     if not reachable(l):
         raise SystemExit("level %d map: the stairs can't be reached from room 1's centre" % lv)
     return l
+
+
+def as_drawn(l):
+    """levels.txt lines that draw level l by hand: its rooms, map, CHAR's shop and monster
+    groups (V31, for the level editor's Draw by hand). Notes, names and CHAR's lines stay."""
+    lv, ch = l["lv"], {BLANK: " ", FLOOR: ".", WALL: "#", CWALL: "+", POTION: "P", CHEST: "C",
+                       STAIRS: "S", RUNE: "R", NOTE: "N", LIGHT: "*", HALO: ":"}
+    m = [ch.get(t, ".") for t in l["ma"]]
+    if l["hole"] >= 0:
+        m[l["hole"]] = "O"
+    for ix, t, g in l["monsters"]:
+        m[ix] = MONSTERS[t - 1]
+    c = l.get("circle")
+    if c and lv != 100:
+        m[c[0]] = "%"
+        if c[1]:
+            m[c[1]] = "%"
+        else:
+            m[c[2]] = "~"
+    for ix, k in l.get("doors", []):
+        m[ix] = "="
+    out = ["%d room %d %d %d %d" % ((lv,) + tuple(r)) for r in l["rooms"]]
+    if l.get("shop"):
+        out.append("%d shop %d %d %d" % ((lv,) + tuple(l["shop"])))
+    out += ["%d group %d %d %d" % (lv, ix % W, ix // W, g) for ix, t, g in l["monsters"] if g > 1]
+    out.append("%d map" % lv)
+    out += ["".join(m[y * W:(y + 1) * W]).rstrip() for y in range(ROW0, ROW1 + 1)]
+    out.append("end")
+    return out
 
 
 def screen_codes(text):
@@ -497,11 +569,22 @@ def read_options(path):
             if len(t.strip()) > 30:
                 raise SystemExit("levels.txt line %d: a room name is up to 30 characters" % n)
             o.setdefault("names", {})[int(k)] = screen_codes(t.strip())
+        elif cmd == "escape":
+            try:
+                x, y = (int(v) for v in parts[2].split())
+            except ValueError:
+                raise SystemExit("levels.txt line %d: escape <x> <y>" % n)
+            o["escape"] = y * W + x
         elif cmd == "circle":
             w = parts[2].lower().split()
             if not w or w[0] not in ("off", "shortcut", "stairs", "loot") or not set(w[1:]) <= {"oneway", "door"}:
                 raise SystemExit("levels.txt line %d: circle off|shortcut|stairs|loot [oneway] [door]" % n)
             o["circle"] = (w[0], "oneway" in w, "door" in w)
+        elif cmd == "shop":
+            o["shop"] = tuple(int(v) for v in parts[2].split())
+        elif cmd == "group":
+            x, y, g = (int(v) for v in parts[2].split())
+            o.setdefault("groups", {})[y * W + x] = g
         elif cmd == "room":
             o.setdefault("rooms", []).append(tuple(int(v) for v in parts[2].split()))
         elif cmd == "map":
@@ -527,6 +610,11 @@ def all_levels(opts):
             if 10 <= lv < 100:
                 c = o.get("circle", ("shortcut", False, False))
                 add_circles(l, c[0], c[1], c[2], random.Random(l["seed"] * 31 + 7))
+        if lv == 100:                          # the way out: kept as a one-way circle onto itself;
+            e = o.get("escape", start_cell(l) + 1)   # the game shows it only after the line is changed
+            if l["ma"][e] != FLOOR or room_of(l, e) < 0 or e == start_cell(l):
+                raise SystemExit("level 100: the escape circle needs a floor square in a room, not the start")
+            l["circle"] = (e, 0, e, 0)
         for k in o.get("names", {}):
             if not 1 <= k <= l["nr"]:
                 raise SystemExit("level %d: no room %d to name" % (lv, k))
@@ -692,23 +780,16 @@ SHOPLOOK = {"$": (132, 8), "1": (158, 5), "2": (158, 5), "C": (85, 9), "V": (213
 MLOOK = {1: (83, 5), 2: (88, 7), 3: (90, 8), 4: (84, 5), 5: (86, 10), 6: (91, 2), 7: (65, 4)}
 
 
-def render(l, charset, scale=2):
-    from PIL import Image
-    img = Image.new("RGB", (320, 200))
-    px = img.load()
+def cells(l):
+    """What each screen cell shows: a list of 1000 (screen code, colour), as
+    the game draws the level (also used by the web level editor)."""
+    out = [(32, 0)] * 1000
 
     def put(ix, code, col):
-        y0, x0 = divmod(ix, W)
-        for r in range(8):
-            bits = charset[code * 8 + r]
-            for c in range(8):
-                if bits & (128 >> c):
-                    px[x0 * 8 + c, y0 * 8 + r] = PAL[col]
+        out[ix] = (code, col)
 
     for ix in range(120, 1000):
-        code, col = LOOK[l["ma"][ix]]
-        if code != 32:
-            put(ix, code, col)
+        put(ix, *LOOK[l["ma"][ix]])
     if l["hole"] >= 0:
         put(l["hole"], 87, 15)                 # shown here so it can be reviewed
     for ix, t, g in l["monsters"]:
@@ -721,8 +802,7 @@ def render(l, charset, scale=2):
                 ch = t[r * 7 + x]
                 yy = ys + 1 + (4 - r if qb == 2 else r)
                 xx = xs + 1 + (6 - x if qb == 4 else x)
-                code, col = SHOPLOOK.get(ch, (159, 11))
-                put(yy * W + xx, code, col)
+                put(yy * W + xx, *SHOPLOOK.get(ch, (159, 11)))
     c = l.get("circle")
     if c:                                      # circles white, a one-way landing light blue
         put(c[0], 81, 1)
@@ -731,6 +811,22 @@ def render(l, charset, scale=2):
         put(ix, 102, 15)
     rx, ry, rw, rh = l["rooms"][0]
     put((ry + rh // 2) * W + rx + rw // 2, 128, 3)
+    return out
+
+
+def render(l, charset, scale=2):
+    from PIL import Image
+    img = Image.new("RGB", (320, 200))
+    px = img.load()
+    for ix, (code, col) in enumerate(cells(l)):
+        if code == 32:
+            continue
+        y0, x0 = divmod(ix, W)
+        for r in range(8):
+            bits = charset[code * 8 + r]
+            for c in range(8):
+                if bits & (128 >> c):
+                    px[x0 * 8 + c, y0 * 8 + r] = PAL[col]
     return img.resize((320 * scale, 200 * scale), Image.NEAREST)
 
 
