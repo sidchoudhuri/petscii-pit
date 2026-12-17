@@ -54,10 +54,10 @@ ending BUT THERE'S MORE TO COME!
   #.....#+++#.....#+++#.....#+++#.....#
   #######   #######   #######   ###.###
     +++   #########   #########   +.+
-    +O+   #.......#+++#.......#   +.+
-    +.+   #..............:::..#   +.+
-    +.+   #.......#+++#..:*:..#   +N+
-    +.+   #.......#   #..:::..#   +.+
+    +O+   #.......#+++#...::::#   +.+
+    +.+   #...............:**:#   +.+
+    +.+   #...............:**:#   +N+
+    +.+   #.......#+++#...::::#   +.+
     +.+   #########   #########   +.+
   ###.###   #######   #######   ###.###
   #.....#+++#.....#+++#.....#+++#.....#
@@ -131,6 +131,7 @@ end
 90 char FORGIVE ME. | I BROUGHT YOU HERE.
 95 char ONLY A THIEF CAN | STEAL A WAY OUT.
 100 char GO. CHANGE THE LINE | TAKE ME WITH YOU?
+100 escape 31 16
 
 # Teleportation circles (V30), one pair a level from 10. A first pass to adjust:
 # off, shortcut, stairs (the stairs room cut off) or loot (the rune or note room cut off),

@@ -421,6 +421,9 @@ each piece.
   writes any level as a drawn one, which the editor's Draw by hand uses.
 - pitlevels.py: cells(l) gives what each screen cell shows; the preview
   images and the editor both use it.
+- Made in the editor: the tutorial's light is a 2x2 cursor at the east end
+  of room 10 with its halo around it, and level 100's way-out circle sits
+  at 31,16 (levels.txt; disk 1 rebuilt).
 
 ## Spoilers in the Repo — LOW PRIORITY (leave for now)
 - The STORY ending can be read in the repo by anyone who looks. Take care
