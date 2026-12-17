@@ -5,6 +5,39 @@ in the order they were completed, as a record of what's shipped. Everything
 after that is still just a planning reference for when we're ready to build
 each piece.
 
+## Priority After V31 (decided by difficulty and memory)
+STORY has about 1.1 KB of BASIC free on level 100, the text bank is full
+(20 bytes left), and $BD32-$BFFF under the BASIC ROM (about 720 bytes) is
+free. Anything that adds messages needs text space first.
+
+1. Bug: a monster on a circle's landing when you teleport. Small, a few
+   bytes. Fix first.
+2. Combat balance check ("too easy once armed"). Numbers only, no memory.
+3. Room and corridor wall glyphs (bricks and rough rock). Charset only, no BASIC memory; the
+   work is in the design and in updating the bleed, showcase, demo and
+   editor.
+4. High-score table on disk. Medium. Most of it can live in the loader
+   (its own program, with room to spare), so the game only hands over
+   the score. Needs care with disk errors and write-protected disks.
+5. Map-revealing scroll. Medium, a few hundred bytes of BASIC, reusing
+   the room reveal code. Needs one or two messages, so text space first.
+6. Bosses every 10 levels. Large: 2x2 monsters on the map and the battle
+   screen, nine sets of glyphs (288 bytes, fits under the ROM), boss
+   music (the music area is full, so a separate file loaded for the
+   fight), names and lines (text space), in STORY and ENDLESS. Likely
+   needs the memory work below first.
+7. Sprites for environmental effects and partial darkness. Medium-hard:
+   machine code on the music interrupt and sprite data in the charset's
+   VIC bank, where free space has to be found. Little BASIC memory.
+8. One-way corridors. Medium-hard: the generator, pitlevels.py and the
+   movement code in STORY, ENDLESS and the demo.
+9. Named treasures, more potion types, unidentified potions. Heavy on
+   text and BASIC; only after more memory is found.
+10. Monsters chasing through corridors. Costs speed every turn; last.
+
+Before 6 and 9: more text space (a second text bank, or loading text
+per decade) or splitting the game with the passage rune.
+
 ## Monster Variety — IMPLEMENTED
 - 6 monster types, all sharing the same chase/bump-attack behavior as
   before, differing in glyph, color, and difficulty (HP/damage bonus
@@ -333,6 +366,7 @@ each piece.
 - The previously-discussed dynamic vision/darkness system (shelved for now),
   applied to certain parts of the dungeon rather than entire levels,
   starting at dungeon level 3.
+- Could be done with sprites (see Sprites for Environmental Effects).
 - When built, being in a dark area should also switch the music to
   "Lamenting" (add the condition to the mood check, `QT=` at line 6470).
 
@@ -404,6 +438,53 @@ each piece.
   - every room must still be reachable from the start (the generator
     checks this)
   - monsters and Backtrack: do they ignore the direction?
+
+## Bosses Every 10 Levels — PLANNED (plan waiting for a go-ahead)
+- A boss on levels 10, 20 ... 90 in STORY and ENDLESS (not the demo).
+- A new boss for each decade, nine in all, each drawn as a 2x2 block of
+  glyphs. The glyphs are swapped into the charset for that level only,
+  kept in the free space under the BASIC ROM ($BD32-$BFFF).
+- The boss guards the stairs: you have to beat it to go down.
+- No fleeing (F does nothing in a boss fight).
+- Its own boss music.
+- A big reward when it dies (coins, XP and a good weapon or item).
+- To decide: the nine names (Sid names them, or a draft to choose from),
+  their stats and tells, what the reward is exactly, and whether the
+  boss room is a set shape or a normal room.
+
+## Map-Revealing Scroll — IDEA (from Deep Delve 64)
+- A scroll you find (or buy from CHAR) that shows the whole level's map
+  when read: every room, corridor, the stairs and the hidden hole.
+- To decide: whether it also shows circles and hidden doors, how rare it
+  is, and whether it's used at once or kept for later.
+
+## High-Score Table on Disk — IDEA (from Deep Delve 64)
+- A table of the best runs saved to the game disk (name, depth, coins,
+  title), shown on the title screen or after death.
+- Separate tables for STORY, ENDLESS and the ARENA.
+- To decide: how many entries, what the score is, and what happens on a
+  write-protected disk (the game must carry on without saving).
+
+## Room and Corridor Wall Glyphs — PLANNED (to design)
+- Rework part of the charset: new glyphs for room walls and corridor
+  walls. Rooms: bricks. Corridors: rough rock.
+- To decide: whether the corner and edge pieces
+  differ, and how the hidden door (glyph 230) still looks just a bit
+  different from the new wall. The PETSCII bleed from level 60, the glyph
+  showcase, the demo and the level editor's palette all use these glyphs
+  and need updating with them.
+
+## Sprites for Environmental Effects — IDEA (to design)
+- Use sprites for effects over the map, for example dripping water,
+  drifting fog, flickering torchlight or dust.
+- Also partial darkness (see Darkness Mechanic above): dark sprites over
+  part of a room. Eight sprites (48x42 pixels each when expanded) cover
+  only part of the screen, and darkness and effects share them, so a
+  level has one or the other at a time.
+- To decide: which effects, on which levels, and where the sprite data
+  goes (the charset is at $C800, so the sprites would be in the same VIC
+  bank, $C000-$FFFF). Effects must not slow the game's BASIC down, so
+  they would run from the music interrupt in machine code.
 
 ## Level Editor — IN PROGRESS (V31, on m0n.de, owner only)
 - A web page at m0n.de/pit-editor/ that runs tools/pitlevels.py in the
